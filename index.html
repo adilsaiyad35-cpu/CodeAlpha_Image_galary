@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Gallery Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F2ED;
+    --paper-deep:#EDE8DF;
+    --ink:#1C1A17;
+    --ink-soft:#57534a;
+    --moss:#445A44;
+    --moss-deep:#334333;
+    --ochre:#B8863B;
+    --rule:#D8D2C6;
+    --overlay:rgba(28,26,23,0.94);
+    --shadow: 0 18px 40px -12px rgba(28,26,23,0.28);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  .masthead{
+    padding:64px 6vw 32px;
+    border-bottom:1px solid var(--rule);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--moss);
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-optical-sizing:auto;
+    font-weight:500;
+    font-style:italic;
+    font-size:clamp(36px,6vw,64px);
+    line-height:1.02;
+    margin:0 0 18px;
+    max-width:14ch;
+  }
+  .masthead p{
+    max-width:52ch;
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.6;
+    margin:0;
+  }
+
+  /* ---------- Filters ---------- */
+  .rooms{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:28px 6vw;
+    border-bottom:1px solid var(--rule);
+  }
+  .room-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:0.03em;
+    background:transparent;
+    border:1px solid var(--rule);
+    color:var(--ink-soft);
+    padding:9px 16px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all .25s ease;
+    white-space:nowrap;
+  }
+  .room-btn:hover{
+    border-color:var(--moss);
+    color:var(--moss-deep);
+  }
+  .room-btn.active{
+    background:var(--moss);
+    border-color:var(--moss);
+    color:var(--paper);
+  }
+
+  /* ---------- Gallery ---------- */
+  .wall{
+    padding:36px 6vw 90px;
+    column-count:4;
+    column-gap:28px;
+  }
+  @media (max-width:1100px){ .wall{column-count:3;} }
+  @media (max-width:800px){ .wall{column-count:2; gap:18px; padding:28px 5vw 70px;} }
+  @media (max-width:520px){ .wall{column-count:1;} }
+
+  .frame{
+    break-inside:avoid;
+    margin-bottom:28px;
+    background:#fff;
+    padding:14px 14px 0;
+    border:1px solid var(--rule);
+    border-radius:2px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    opacity:0;
+    transform:translateY(16px);
+    animation:rise .6s ease forwards;
+    transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+  }
+  .frame:hover{
+    transform:translateY(-4px);
+    border-color:var(--moss);
+    box-shadow:0 24px 48px -14px rgba(28,26,23,0.35);
+  }
+  @keyframes rise{ to{opacity:1; transform:translateY(0);} }
+
+  .frame.hidden{ display:none; }
+
+  .mat{
+    position:relative;
+    overflow:hidden;
+    background:var(--paper-deep);
+  }
+  .mat img{
+    display:block;
+    width:100%;
+    height:auto;
+    transition:transform .6s cubic-bezier(.2,.7,.3,1), filter .5s ease;
+  }
+  .frame:hover .mat img{
+    transform:scale(1.06);
+  }
+
+  .placard{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    padding:14px 16px 12px;
+    background:linear-gradient(to top, rgba(28,26,23,0.88), rgba(28,26,23,0));
+    transform:translateY(100%);
+    transition:transform .4s cubic-bezier(.2,.7,.3,1);
+  }
+  .frame:hover .placard{ transform:translateY(0); }
+
+  .placard-title{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:16px;
+    color:#fff;
+    margin:0 0 4px;
+  }
+  .placard-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.04em;
+    color:var(--ochre);
+    display:flex;
+    justify-content:space-between;
+  }
+
+  .caption-bar{
+    padding:10px 2px 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:10px;
+  }
+  .caption-bar .name{
+    font-size:13px;
+    font-weight:500;
+  }
+  .caption-bar .num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+
+  /* ---------- Lightbox ---------- */
+  .lightbox{
+    position:fixed; inset:0;
+    background:var(--overlay);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .35s ease;
+    z-index:100;
+    padding:5vh 4vw;
+  }
+  .lightbox.open{ opacity:1; visibility:visible; }
+
+  .lb-frame{
+    position:relative;
+    max-width:min(900px, 88vw);
+    max-height:88vh;
+    background:var(--paper);
+    padding:20px 20px 0;
+    border-radius:2px;
+    transform:scale(.96);
+    transition:transform .35s cubic-bezier(.2,.7,.3,1);
+    display:flex;
+    flex-direction:column;
+  }
+  .lightbox.open .lb-frame{ transform:scale(1); }
+
+  .lb-frame img{
+    max-width:100%;
+    max-height:70vh;
+    object-fit:contain;
+    display:block;
+    margin:0 auto;
+  }
+
+  .lb-caption{
+    padding:16px 4px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:16px;
+    border-top:1px solid var(--rule);
+    margin-top:16px;
+  }
+  .lb-caption .lb-title{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:20px;
+    margin:0 0 4px;
+  }
+  .lb-caption .lb-cat{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--moss);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+  .lb-caption .lb-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+
+  .lb-close{
+    position:absolute;
+    top:-44px; right:0;
+    background:none;
+    border:1px solid rgba(245,242,237,0.4);
+    color:var(--paper);
+    width:36px; height:36px;
+    border-radius:50%;
+    font-size:16px;
+    cursor:pointer;
+    transition:background .25s ease;
+  }
+  .lb-close:hover{ background:rgba(245,242,237,0.15); }
+
+  .lb-nav{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    background:rgba(245,242,237,0.92);
+    border:none;
+    width:44px; height:44px;
+    border-radius:50%;
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    cursor:pointer;
+    transition:background .25s ease, transform .25s ease;
+    color:var(--ink);
+  }
+  .lb-nav:hover{ background:#fff; transform:translateY(-50%) scale(1.08); }
+  .lb-prev{ left:-8px; }
+  .lb-next{ right:-8px; }
+  @media (max-width:700px){
+    .lb-prev{ left:6px; }
+    .lb-next{ right:6px; }
+    .lb-nav{ width:38px; height:38px; }
+  }
+
+  footer{
+    padding:26px 6vw 40px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    border-top:1px solid var(--rule);
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <p class="eyebrow">Permanent Collection &mdash; No. 001&ndash;012</p>
+  <h1>The Gallery Wall</h1>
+  <p>A small rotating exhibit of photographs, hung the way a room of prints deserves to be seen. Filter by wing, step closer to any piece.</p>
+</div>
+
+<div class="rooms" id="rooms">
+  <button class="room-btn active" data-filter="all">All Wings</button>
+  <button class="room-btn" data-filter="nature">Nature</button>
+  <button class="room-btn" data-filter="urban">Urban</button>
+  <button class="room-btn" data-filter="portrait">Portrait</button>
+  <button class="room-btn" data-filter="travel">Travel</button>
+</div>
+
+<div class="wall" id="wall"></div>
+
+<footer>&copy; The Gallery Wall &mdash; images courtesy of Picsum Photos, for demonstration only.</footer>
+
+<div class="lightbox" id="lightbox">
+  <div class="lb-frame">
+    <button class="lb-close" id="lbClose">&#10005;</button>
+    <button class="lb-nav lb-prev" id="lbPrev">&#8249;</button>
+    <button class="lb-nav lb-next" id="lbNext">&#8250;</button>
+    <img id="lbImg" src="" alt="">
+    <div class="lb-caption">
+      <div>
+        <p class="lb-title" id="lbTitle"></p>
+        <p class="lb-cat" id="lbCat"></p>
+      </div>
+      <p class="lb-num" id="lbNum"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const pieces = [
+  { seed: 'gw1',  ratio: 4/5,  title: 'Low Tide, Late Light',       cat: 'nature',   num: 'No. 001' },
+  { seed: 'gw2',  ratio: 3/4,  title: 'Concrete Interval',           cat: 'urban',    num: 'No. 002' },
+  { seed: 'gw3',  ratio: 1/1,  title: 'A Study in Stillness',        cat: 'portrait', num: 'No. 003' },
+  { seed: 'gw4',  ratio: 5/4,  title: 'Roadside, Somewhere South',   cat: 'travel',   num: 'No. 004' },
+  { seed: 'gw5',  ratio: 4/5,  title: 'Fern Line',                   cat: 'nature',   num: 'No. 005' },
+  { seed: 'gw6',  ratio: 3/4,  title: 'Fire Escape Geometry',        cat: 'urban',    num: 'No. 006' },
+  { seed: 'gw7',  ratio: 4/5,  title: 'Portrait in Window Light',    cat: 'portrait', num: 'No. 007' },
+  { seed: 'gw8',  ratio: 4/3,  title: 'Terminal, 6AM',                cat: 'travel',   num: 'No. 008' },
+  { seed: 'gw9',  ratio: 1/1,  title: 'Moss and Granite',             cat: 'nature',   num: 'No. 009' },
+  { seed: 'gw10', ratio: 4/5,  title: 'Stairwell No. 4',              cat: 'urban',    num: 'No. 010' },
+  { seed: 'gw11', ratio: 5/4,  title: 'Two Chairs, One Table',        cat: 'portrait', num: 'No. 011' },
+  { seed: 'gw12', ratio: 3/4,  title: 'Coastal Road, Overcast',       cat: 'travel',   num: 'No. 012' },
+];
+
+const wall = document.getElementById('wall');
+
+function imgUrl(seed, w){
+  return `https://picsum.photos/seed/${seed}/${w}/${Math.round(w / 1)}`;
+}
+
+pieces.forEach((p, i) => {
+  const w = 600;
+  const h = Math.round(w / p.ratio);
+  const url = `https://picsum.photos/seed/${p.seed}/${w}/${h}`;
+
+  const frame = document.createElement('div');
+  frame.className = 'frame';
+  frame.style.animationDelay = (i * 0.05) + 's';
+  frame.dataset.cat = p.cat;
+  frame.dataset.index = i;
+
+  frame.innerHTML = `
+    <div class="mat">
+      <img src="${url}" alt="${p.title}" loading="lazy">
+      <div class="placard">
+        <p class="placard-title">${p.title}</p>
+        <div class="placard-meta"><span>${p.cat}</span><span>${p.num}</span></div>
+      </div>
+    </div>
+    <div class="caption-bar">
+      <span class="name">${p.title}</span>
+      <span class="num">${p.num}</span>
+    </div>
+  `;
+
+  frame.addEventListener('click', () => openLightbox(i));
+  wall.appendChild(frame);
+});
+
+/* ---------- Filtering ---------- */
+const roomBtns = document.querySelectorAll('.room-btn');
+roomBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    roomBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    document.querySelectorAll('.frame').forEach(f => {
+      f.classList.toggle('hidden', filter !== 'all' && f.dataset.cat !== filter);
+    });
+  });
+});
+
+/* ---------- Lightbox ---------- */
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbTitle = document.getElementById('lbTitle');
+const lbCat = document.getElementById('lbCat');
+const lbNum = document.getElementById('lbNum');
+let current = 0;
+
+function visibleIndices(){
+  return pieces.map((_, i) => i).filter(i => {
+    const frame = wall.children[i];
+    return !frame.classList.contains('hidden');
+  });
+}
+
+function openLightbox(i){
+  current = i;
+  renderLightbox();
+  lightbox.classList.add('open');
+}
+
+function renderLightbox(){
+  const p = pieces[current];
+  lbImg.src = `https://picsum.photos/seed/${p.seed}/1100/${Math.round(1100 / p.ratio)}`;
+  lbImg.alt = p.title;
+  lbTitle.textContent = p.title;
+  lbCat.textContent = p.cat;
+  lbNum.textContent = p.num;
+}
+
+function step(dir){
+  const visible = visibleIndices();
+  if(visible.length === 0) return;
+  const pos = visible.indexOf(current);
+  const nextPos = (pos + dir + visible.length) % visible.length;
+  current = visible[nextPos];
+  renderLightbox();
+}
+
+document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
+document.getElementById('lbPrev').addEventListener('click', () => step(-1));
+document.getElementById('lbNext').addEventListener('click', () => step(1));
+
+lightbox.addEventListener('click', (e) => {
+  if(e.target === lightbox) lightbox.classList.remove('open');
+});
+
+document.addEventListener('keydown', (e) => {
+  if(!lightbox.classList.contains('open')) return;
+  if(e.key === 'Escape') lightbox.classList.remove('open');
+  if(e.key === 'ArrowLeft') step(-1);
+  if(e.key === 'ArrowRight') step(1);
+});
+</script>
+
+</body>
+</html>
